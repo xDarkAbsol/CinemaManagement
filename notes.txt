@@ -1,41 +1,26 @@
-## NEEDED FUNCTIONS 
-
-1. Movies : [
-  Movie Name,
-  Movie ID,
-  Movie Duration,
-  Movie Description,
-  Genre,
-  Quality,
-  Rating,
-  Reviews,
-  Age,
-  Movie Language
-]
-
-2. Add Movie Function 
-
-3. Movie Catalogue
-
-4. Add Book Ticket
-
-5. Ticket = [
-  Price,
-  Location,
-  Seat No,
-  Start Time,
-  Screen No,
-  Number of Tickets Booked,
-  End Time,
-  Date,
-  Booking Id,
-  QR = Rick Roll
-]
-
-6. Add Food & Drinks Function (Under Tickets)
-
-7. Add Cancelation Function (Under Tickets)
-
-8. Add Each object entry into .csv files 
-
-9. Seat Layout page (Somehow)
+CinemaManagement/
+│
+├── app.py
+│
+├── models/
+│   ├── movie.py
+│   ├── screen.py
+│   ├── seat.py
+│   ├── showtime.py
+│   ├── customer.py
+│   ├── booking.py
+│   └── ticket.py
+│
+├── database/
+│   ├── connection.py
+│   └── schema.py
+│
+├── managers/
+│   ├── movie_manager.py
+│   ├── screen_manager.py
+│   ├── showtime_manager.py
+│   ├── customer_manager.py
+│   ├── booking_manager.py
+│   └── ticket_manager.py
+│
+└── cinema.db
