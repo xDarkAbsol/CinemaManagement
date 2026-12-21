@@ -1,11 +1,13 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from datetime import datetime
+
 from models.movie import Movie
 from managers.movie_manager import MovieManager
 from database.schema import initialize_database
 
-#* Colors
 
+# Colors
 BG = "#0b0b1a"
 SIDEBAR = "#1a1635"
 PANEL = "#2d2456"
@@ -13,146 +15,232 @@ ACCENT = "#7c3aed"
 TEXT = "#c4b5fd"
 WHITE = "#ffffff"
 
-#* Application
 
 class CinemaApp:
-    def __init__(self,root):
+
+    def __init__(self, root):
         self.root = root
-        self.root.title('Cinema Management System')
-        self.root.geometry('1000x900')
+        self.root.title("Cinema Management System")
+        self.root.geometry("1100x750")
+        self.root.minsize(850, 600)
         self.root.configure(bg=BG)
 
+        initialize_database()
         self.database = MovieManager()
 
         self.create_header()
         self.create_movie_frame()
         self.display_movies()
 
+    #* Header Section 
+
     def create_header(self):
-        #* Header Layout
-        self.header = tk.Frame(
-            self.root,
-            bg = BG
-        )
-        self.header.pack(
-            fill = 'x',
-            padx = 30,
-            pady = (30,10)
-        )
+        self.header = tk.Frame(self.root, bg=BG)
+        self.header.pack(fill="x", padx=30, pady=(30, 20))
 
         title = tk.Label(
             self.header,
-            text = 'Movie Management',
-            font = ('Arial',24,'bold'),
-            bg = BG,
-            fg = WHITE
+            text="Movie Management",
+            font=("Arial", 24, "bold"),
+            bg=BG,
+            fg=WHITE
         )
-        title.pack(
-            anchor = 'w'
-        )
+        title.pack(anchor="w")
 
         subtitle = tk.Label(
             self.header,
-            text = 'Manage your Cinema\'s Movie Collection',
-            font = ('Arial',11,),
-            bg = BG,
-            fg= TEXT
+            text="Manage your cinema's movie collection",
+            font=("Arial", 11),
+            bg=BG,
+            fg=TEXT
         )
-        subtitle.pack(
-            anchor ='w',
-            pady = (5,0)
-        )
+        subtitle.pack(anchor="w", pady=(5, 0))
 
-    #* Movie Section
+    #* Movie Section 
+
     def create_movie_frame(self):
-        self.section = tk.Frame(
-            self.root,
-            bg = BG
-        )
+        self.section = tk.Frame(self.root, bg=BG)
         self.section.pack(
-            fill = 'both',
-            expand = True,
-            padx = 30,
-            pady = (0,20)
+            fill="both",
+            expand=True,
+            padx=30,
+            pady=(0, 25)
         )
 
-        add_button = tk.Button(
-            self.section,
-            text = '+ Movie',
-            bg = ACCENT,
-            fg = WHITE,
-            font = ('Arial',11,'bold'),
-            relief = 'flat',
-            padx = 20,
-            pady = 10,
-            command = self.add_movie
+        #* Toolbar Frame
+        toolbar = tk.Frame(self.section, bg=BG)
+        toolbar.pack(fill="x", pady=(0, 15))
+
+        #* Search
+        self.search_entry = tk.Entry(
+            toolbar,
+            font=("Arial", 11),
+            bg=PANEL,
+            fg=WHITE,
+            insertbackground=WHITE,
+            relief="flat"
         )
-        add_button.pack(
-            anchor= 'e',
-            padx = (0,20),
-            pady = (0,15)
+        self.search_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            ipady=10,
+            padx=(0, 10)
+        )
+        self.search_entry.insert(0, "Search movies...")
+
+        self.search_entry.bind(
+            "<FocusIn>",
+            self.clear_search_placeholder
+        )
+        self.search_entry.bind(
+            "<Return>",
+            lambda event: self.search_movies()
         )
 
-        #* Movie Table
+        self.create_button(
+            toolbar,
+            "Search",
+            self.search_movies
+        ).pack(side="left", padx=5)
+
+        self.create_button(
+            toolbar,
+            "Refresh",
+            self.display_movies
+        ).pack(side="left", padx=5)
+
+        self.create_button(
+            toolbar,
+            "+ Movie",
+            self.add_movie
+        ).pack(side="left", padx=5)
+
+        # Movie table
         columns = (
-            'ID',
-            'Title',
-            'Genre',
-            'Duration',
-            'Language',
-            'Release Date'
+            "ID",
+            "Title",
+            "Genre",
+            "Duration",
+            "Language",
+            "Release Date"
         )
 
         self.style_table()
+
+        table_frame = tk.Frame(self.section, bg=BG)
+        table_frame.pack(fill="both", expand=True)
+
         self.movie_table = ttk.Treeview(
-            self.section,
-            columns = columns,
-            show= 'headings'
+            table_frame,
+            columns=columns,
+            show="headings",
+            selectmode="browse"
         )
+
+        widths = {
+            "ID": 50,
+            "Title": 220,
+            "Genre": 130,
+            "Duration": 100,
+            "Language": 120,
+            "Release Date": 130
+        }
 
         for column in columns:
-            self.movie_table.heading(
-                column,
-                text = column
-            )
-
+            self.movie_table.heading(column, text=column)
             self.movie_table.column(
                 column,
-                anchor = 'center',
-                width = 140
+                anchor="center",
+                width=widths[column]
             )
 
-        self.movie_table.pack(
-            expand = True,
-            fill = 'both'
+        scrollbar = ttk.Scrollbar(
+            table_frame,
+            orient="vertical",
+            command=self.movie_table.yview
         )
 
-    #* Display Movies
+        self.movie_table.configure(
+            yscrollcommand=scrollbar.set
+        )
+
+        self.movie_table.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        scrollbar.pack(side="right", fill="y")
+
+        self.movie_table.bind(
+            "<Double-1>",
+            lambda event: self.edit_movie()
+        )
+
+        #* Bottom action buttons
+        action_frame = tk.Frame(self.section, bg=BG)
+        action_frame.pack(fill="x", pady=(15, 0))
+
+        self.create_button(
+            action_frame,
+            "Edit Selected",
+            self.edit_movie
+        ).pack(side="left", padx=(0, 10))
+
+        self.create_button(
+            action_frame,
+            "Deactivate Selected",
+            self.deactivate_movie
+        ).pack(side="left")
+
+    #* Button Function 
+
+    def create_button(self, parent, text, command):
+        return tk.Button(
+            parent,
+            text=text,
+            bg=ACCENT,
+            fg=WHITE,
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            padx=15,
+            pady=9,
+            cursor="hand2",
+            command=command
+        )
+
+    #* Display Movies 
+
     def display_movies(self):
-        # Remove Existing Entries
+        movies = self.database.get_all_movies()
+        self.populate_table(movies)
+
+    def populate_table(self, movies):
+
         for item in self.movie_table.get_children():
             self.movie_table.delete(item)
 
-        movies = self.database.get_movies()
+        self.movie_table.tag_configure(
+            "even",
+            background=PANEL,
+            foreground=WHITE
+        )
 
         self.movie_table.tag_configure(
-            'even',
-            background = PANEL,
-            foreground = WHITE
-        )
-        self.movie_table.tag_configure(
-            'odd',
-            background = SIDEBAR,
-            foreground = WHITE
+            "odd",
+            background=SIDEBAR,
+            foreground=WHITE
         )
 
         for index, movie in enumerate(movies):
-            tag = 'even' if index % 2 == 0 else 'odd'
+
+            tag = "even" if index % 2 == 0 else "odd"
 
             self.movie_table.insert(
-                '',
-                'end',
-                values = (
+                "",
+                "end",
+                values=(
                     movie.movie_id,
                     movie.title,
                     movie.genre,
@@ -160,84 +248,148 @@ class CinemaApp:
                     movie.language,
                     movie.release_date
                 ),
-                tags = (tag,)
+                tags=(tag,)
             )
 
+    #* Search Movie
+
+    def clear_search_placeholder(self, event):
+        if self.search_entry.get() == "Search movies...":
+            self.search_entry.delete(0, tk.END)
+
+    def search_movies(self):
+
+        query = self.search_entry.get().strip()
+
+        if not query or query == "Search movies...":
+            self.display_movies()
+            return
+
+        movies = self.database.search_movies(query)
+        self.populate_table(movies)
+
+        if not movies:
+            messagebox.showinfo(
+                "Search Results",
+                "No matching movies found."
+            )
+
+    #* Add Movie
+
     def add_movie(self):
-        self.add_window = tk.Toplevel(self.root)
-        self.add_window.title('Add Movie')
-        self.add_window.configure(bg = BG)
-        self.add_window.geometry('550x600')
-        self.add_window.transient(self.root)
+        self.open_movie_form()
 
+    #* Edit Movie 
 
-        #* Layout
+    def edit_movie(self):
+
+        movie_id = self.get_selected_movie_id()
+
+        if movie_id is None:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a movie first."
+            )
+            return
+
+        movie = self.database.get_movie(movie_id)
+
+        if movie is None:
+            messagebox.showerror(
+                "Error",
+                "Movie not found."
+            )
+            return
+
+        self.open_movie_form(movie)
+
+    #* Movie Form 
+
+    def open_movie_form(self, movie=None):
+
+        is_editing = movie is not None
+
+        window = tk.Toplevel(self.root)
+        window.title(
+            "Edit Movie" if is_editing else "Add Movie"
+        )
+        window.configure(bg=BG)
+        window.geometry("550x600")
+        window.resizable(False, False)
+        window.transient(self.root)
+        window.grab_set()
+
         title = tk.Label(
-            self.add_window,
-            text = 'Add New Movie',
-            font = ('Arial',20,'bold'),
-            bg = BG,
-            fg = WHITE
+            window,
+            text="Edit Movie" if is_editing else "Add New Movie",
+            font=("Arial", 20, "bold"),
+            bg=BG,
+            fg=WHITE
         )
         title.pack(
-            anchor= 'w',
-            padx= 25,
-            pady = (25,20)
+            anchor="w",
+            padx=25,
+            pady=(25, 20)
         )
 
-        #* Entry Boxes
-        self.title_entry = self.create_input(
-            self.add_window,
-            'Title'
-        )
-        self.genre_entry = self.create_input(
-            self.add_window,
-            'Genre'
-        )
-        self.duration_entry = self.create_input(
-            self.add_window,
-            'Duration'
-        )
-        self.language_entry = self.create_input(
-            self.add_window,
-            'Language'
-        )
+        self.title_entry = self.create_input(window, "Title")
+        self.genre_entry = self.create_input(window, "Genre")
+        self.duration_entry = self.create_input(window, "Duration (minutes)")
+        self.language_entry = self.create_input(window, "Language")
         self.release_date_entry = self.create_input(
-            self.add_window,
-            'Release Date (YYYY-MM-DD)'
+            window,
+            "Release Date (YYYY-MM-DD)"
+        )
+        self.description_entry = self.create_input(
+            window,
+            "Description (optional)"
         )
 
-        #* Save Button
-        save_button = tk.Button(
-            self.add_window,
-            text = 'Save Movie',
-            bg = ACCENT,
-            fg = WHITE,
-            font = ('Arial',11,'bold'),
-            relief= 'flat',
-            padx = 20,
-            pady = 10,
-            command = self.save_movie
-        )
-        save_button.pack(
-            pady = 25
+        #* Fill existing values when editing
+        if is_editing:
+            self.title_entry.insert(0, movie.title)
+            self.genre_entry.insert(0, movie.genre)
+            self.duration_entry.insert(0, str(movie.duration))
+            self.language_entry.insert(0, movie.language)
+            self.release_date_entry.insert(0, movie.release_date)
+
+            if movie.description:
+                self.description_entry.insert(0, movie.description)
+
+        save_button = self.create_button(
+            window,
+            "Update Movie" if is_editing else "Save Movie",
+            lambda: self.save_movie(window, movie.movie_id if is_editing else None)
         )
 
+        save_button.pack(pady=25)
 
-    def save_movie(self):
+    #* Save / Update Movie 
+
+    def save_movie(self, window, movie_id=None):
+
         title = self.title_entry.get().strip()
         genre = self.genre_entry.get().strip()
         duration = self.duration_entry.get().strip()
         language = self.language_entry.get().strip()
         release_date = self.release_date_entry.get().strip()
+        description = self.description_entry.get().strip()
 
-        if not all([title,genre,duration,language,release_date]):
-            tk.messagebox.showwarning(
-                'Missing Information',
-                'Please fill in all the fields'
+        #* Validate empty fields
+        if not all([
+            title,
+            genre,
+            duration,
+            language,
+            release_date
+        ]):
+            messagebox.showwarning(
+                "Missing Information",
+                "Please fill in all required fields."
             )
             return
 
+        #* Validate duration
         try:
             duration = int(duration)
 
@@ -245,93 +397,192 @@ class CinemaApp:
                 raise ValueError
 
         except ValueError:
-            tk.messagebox.showerror(
-                'Invalid Duration',
-                'Duration must be a positive Integer'
+            messagebox.showerror(
+                "Invalid Duration",
+                "Duration must be a positive integer."
             )
             return
 
-        from datetime import datetime
+        #* Validate date
         try:
-            datetime.strptime(release_date,'%Y-%m-%d')
+            datetime.strptime(release_date, "%Y-%m-%d")
+
         except ValueError:
-            tk.messagebox.showerror(
-                'Invalid Date',
-                'Format: YYYY-MM-DD'
+            messagebox.showerror(
+                "Invalid Date",
+                "Please use the format YYYY-MM-DD."
             )
-            return 
+            return
 
         movie = Movie(
-            movie_id = None,
-            title= title,
+            title=title,
             genre=genre,
-            duration= duration,
-            language= language,
-            release_date= release_date
+            duration=duration,
+            language=language,
+            release_date=release_date,
+            description=description or None
         )
 
-        self.database.add_movie(movie)
-        self.display_movies()
-        self.add_window.destroy()
+        try:
+            if movie_id is None:
+                self.database.add_movie(movie)
 
-    def create_input(self,parent,label):
+                messagebox.showinfo(
+                    "Success",
+                    "Movie added successfully."
+                )
+
+            else:
+                updated = self.database.update_movie(
+                    movie_id,
+                    movie
+                )
+
+                if not updated:
+                    messagebox.showerror(
+                        "Error",
+                        "Movie could not be updated."
+                    )
+                    return
+
+                messagebox.showinfo(
+                    "Success",
+                    "Movie updated successfully."
+                )
+
+            self.display_movies()
+            window.destroy()
+
+        except Exception as error:
+            messagebox.showerror(
+                "Database Error",
+                str(error)
+            )
+
+    #* Movie Deletion
+
+    def deactivate_movie(self):
+
+        movie_id = self.get_selected_movie_id()
+
+        if movie_id is None:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a movie first."
+            )
+            return
+
+        confirm = messagebox.askyesno(
+            "Confirm Deactivation",
+            "Are you sure you want to deactivate this movie?"
+        )
+
+        if not confirm:
+            return
+
+        try:
+            success = self.database.deactivate_movie(movie_id)
+
+            if success:
+                self.display_movies()
+
+                messagebox.showinfo(
+                    "Success",
+                    "Movie deactivated successfully."
+                )
+            else:
+                messagebox.showerror(
+                    "Error",
+                    "Movie could not be deactivated."
+                )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Database Error",
+                str(error)
+            )
+
+    #* Get Selected Movie
+
+    def get_selected_movie_id(self):
+
+        selected = self.movie_table.selection()
+
+        if not selected:
+            return None
+
+        values = self.movie_table.item(
+            selected[0],
+            "values"
+        )
+
+        return int(values[0])
+
+    #* Input Function
+
+    def create_input(self, parent, label_text):
+
         label = tk.Label(
             parent,
-            text = label,
-            bg = BG,
-            fg= TEXT,
-            font = ('Arial',10)
+            text=label_text,
+            bg=BG,
+            fg=TEXT,
+            font=("Arial", 10)
         )
+
         label.pack(
-            anchor='w',
-            padx = 25,
-            pady = (10,5)
+            anchor="w",
+            padx=25,
+            pady=(10, 5)
         )
 
         entry = tk.Entry(
             parent,
-            font = ('Arial',11),
-            bg = PANEL,
-            fg = WHITE,
-            insertbackground= WHITE,
-            relief = 'flat'
+            font=("Arial", 11),
+            bg=PANEL,
+            fg=WHITE,
+            insertbackground=WHITE,
+            relief="flat"
         )
+
         entry.pack(
-            fill = 'x',
-            padx = 25,
-            ipady= 8,
-            ipadx= 10
+            fill="x",
+            padx=25,
+            ipady=8,
+            ipadx=10
         )
 
         return entry
-    
+
+    #* Table Styling
+
     def style_table(self):
+
         style = ttk.Style()
-        style.theme_use('clam')
+        style.theme_use("clam")
 
-        #* Table Body
         style.configure(
-            'Treeview',
-            background = PANEL,
-            foreground = WHITE,
-            fieldbackground = PANEL,
-            rowheight = 40,
-            font = ('Arial',11)
+            "Treeview",
+            background=PANEL,
+            foreground=WHITE,
+            fieldbackground=PANEL,
+            rowheight=40,
+            font=("Arial", 11)
         )
 
-        #* Table Headings
         style.configure(
-            'Treeview.Heading',
-            background = SIDEBAR,
-            foreground = TEXT,
-            font = ('Arial',11,'bold'),
-            relief = 'flat',
-            padding = 10
+            "Treeview.Heading",
+            background=SIDEBAR,
+            foreground=TEXT,
+            font=("Arial", 11, "bold"),
+            relief="flat",
+            padding=10
+        )
+
+        style.map(
+            "Treeview",
+            background=[("selected", ACCENT)],
+            foreground=[("selected", WHITE)]
         )
 
 
-
-if __name__ == '__main__':
-    root = tk.Tk()
-    app = CinemaApp(root)
-    app.root.mainloop()

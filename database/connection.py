@@ -9,6 +9,7 @@ def create_connection():
         timeout = 10
     )
 
+    connection.row_factory = sqlite3.Row
     #* Foreign Keys
     connection.execute('PRAGMA foreign_keys = ON')
     return connection
