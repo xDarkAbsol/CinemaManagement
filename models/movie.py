@@ -8,3 +8,5 @@ class Movie:
     language: str
     release_date: str
     movie_id: int | None = None
+    description: str | None = None
+    is_active: bool = True
