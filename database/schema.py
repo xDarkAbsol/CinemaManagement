@@ -1,14 +1,11 @@
-
 from contextlib import closing
-
 from database.connection import create_connection
-
 
 def initialize_database():
     with closing(create_connection()) as connection:
         
 
-        # 1. Movies
+        #* 1. Movies
         connection.execute("""
             CREATE TABLE IF NOT EXISTS movies (
                 movie_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,7 +20,7 @@ def initialize_database():
             )
         """)
 
-        # 2. Screens
+        #* 2. Screens
         connection.execute("""
             CREATE TABLE IF NOT EXISTS screens (
                 screen_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +30,7 @@ def initialize_database():
             )
         """)
 
-        # 3. Ticket categories
+        #* 3. Ticket categories
         connection.execute("""
             CREATE TABLE IF NOT EXISTS ticket_categories (
                 category_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +42,7 @@ def initialize_database():
             )
         """)
 
-        # 4. Physical seats
+        #* 4. Physical seats
         connection.execute("""
             CREATE TABLE IF NOT EXISTS seats (
                 seat_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,7 +64,7 @@ def initialize_database():
             )
         """)
 
-        # 5. Showtimes
+        #* 5. Showtimes
         connection.execute("""
             CREATE TABLE IF NOT EXISTS showtimes (
                 showtime_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,7 +87,7 @@ def initialize_database():
             )
         """)
 
-        # 6. Availability of each physical seat for each showtime
+        #* 6. Availability of each physical seat for each showtime
         connection.execute("""
             CREATE TABLE IF NOT EXISTS showtime_seats (
                 showtime_id INTEGER NOT NULL,
@@ -123,7 +120,7 @@ def initialize_database():
             )
         """)
 
-        # 7. Customers
+        #* 7. Customers
         connection.execute("""
             CREATE TABLE IF NOT EXISTS customers (
                 customer_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -135,7 +132,7 @@ def initialize_database():
             )
         """)
 
-        # 8. Bookings
+        #* 8. Bookings
         connection.execute("""
             CREATE TABLE IF NOT EXISTS bookings (
                 booking_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -160,7 +157,7 @@ def initialize_database():
             )
         """)
 
-        # 9. Tickets
+        #* 9. Tickets
         connection.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
                 ticket_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -182,7 +179,7 @@ def initialize_database():
             )
         """)
 
-        # Useful indexes
+        #*indexes
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_showtimes_movie
             ON showtimes(movie_id)

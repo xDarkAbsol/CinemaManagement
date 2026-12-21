@@ -53,14 +53,14 @@ class MovieManager:
         with closing(create_connection()) as connection:
             if include_inactive:
                 rows = connection.execute(
-                    "SELECT * FROM movies ORDER BY title"
+                    "SELECT * FROM movies ORDER BY movie_id ASC"
                 ).fetchall()
             else:
                 rows = connection.execute(
                     """
                     SELECT * FROM movies
                     WHERE is_active = 1
-                    ORDER BY title
+                    ORDER BY movie_id ASC
                     """
                 ).fetchall()
 
